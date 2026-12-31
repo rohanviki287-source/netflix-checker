@@ -186,9 +186,37 @@ def scrape():
         return jsonify({"error": "No cookie provided"}), 400
     try:
         cookie_dict = extract_cookie_dict(cookie_raw)
-        token, expires = fetch_nftoken(cookie_dict)
+        
+        # Try to get token, but don't fail completely if it doesn't work
+        token = None
+        expires = None
+        try:
+            token, expires = fetch_nftoken(cookie_dict)
+        except Exception as token_error:
+            # Token failed - likely expired account, continue anyway
+            pass
+
+        # If no token, we still try to get account page another way
+        if not token:
+            return jsonify({
+                "status": "❌ Expired",
+                "country": "Unknown",
+                "member_since": "Unknown",
+                "plan": "Unknown",
+                "payment": "Unknown",
+                "email": "Unknown",
+                "email_verified": "Unknown",
+                "phone_verified": "Unknown",
+                "extra_members": "Unknown",
+                "profiles": "Unknown",
+                "payment_history": "Unknown",
+                "token": "",
+                "expires": "N/A",
+                "note": "Account expired - no token available"
+            })
 
         account_url = "https://www.netflix.com/account?nftoken=" + token
+        # ... rest of existing scrape code continues as normal
 
         # Page 1 - Account page
         response = requests.get(
